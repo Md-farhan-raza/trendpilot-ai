@@ -161,6 +161,6 @@ Be honest, practical and specific. Do not fabricate source dates or evidence.`;
 
 const PORT = process.env.PORT || 4000;
 
-app.listen(PORT,'127.0.0.1',() => {
+app.listen(PORT,'0.0.0.0',() => {
   console.log('Social AI Manager running at http://localhost:' + PORT);
 });
