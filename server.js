@@ -159,6 +159,61 @@ Be honest, practical and specific. Do not fabricate source dates or evidence.`;
   }
 });
 
+
+// POST: 2D/3D Video generation start karein
+app.post("/api/generate-video", async (req, res) => {
+  try {
+    const { prompt, style = "3d" } = req.body;
+    if (!prompt) return res.status(400).json({ error: "Prompt required hai" });
+
+    const token = process.env.REPLICATE_API_TOKEN;
+    if (!token) {
+      return res.status(500).json({ error: "REPLICATE_API_TOKEN Render Environment mein set nahi hai." });
+    }
+
+    const styleModifiers = {
+      "2d": "2D cartoon animation, vibrant flat colors, clean line art, smooth motion, ",
+      "3d": "3D Pixar-style CGI animation, soft cinematic lighting, expressive characters, detailed textures, ",
+      "anime": "High-quality anime animation, dynamic framing, vivid colors, ",
+      "realistic": "Cinematic photorealistic video, natural lighting, smooth camera motion, "
+    };
+    const finalPrompt = (styleModifiers[style] || "") + prompt;
+
+    const response = await fetch("https://api.replicate.com/v1/models/minimax/video-01/predictions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        input: { prompt: finalPrompt, prompt_optimizer: true }
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      return res.status(response.status).json({ error: data.detail || "Video start karne mein error aaya" });
+    }
+    res.json({ id: data.id, status: data.status });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET: Video status check karein (polling)
+app.get("/api/video-status/:id", async (req, res) => {
+  try {
+    const token = process.env.REPLICATE_API_TOKEN;
+    const response = await fetch("https://api.replicate.com/v1/predictions/" + req.params.id, {
+      headers: { "Authorization": "Bearer " + token }
+    });
+    const data = await response.json();
+    res.json({ status: data.status, output: data.output, error: data.error });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 const PORT = process.env.PORT || 4000;
 
 app.listen(PORT,'0.0.0.0',() => {
