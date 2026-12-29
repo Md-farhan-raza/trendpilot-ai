@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrendPilot AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif;padding:20px}
+header{padding:20px 0}
+h1{margin:0;color:#8b9cff}
+p{color:#aab3cc}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.card{background:#171f35;border:1px solid #303c5c;border-radius:15px;padding:20px}
+button{background:#6678ff;color:white;border:0;padding:12px 18px;border-radius:9px;cursor:pointer}
+textarea{width:100%;background:#0b1020;color:white;border:1px solid #465276;border-radius:9px;padding:12px}
+#result{white-space:pre-wrap;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+<h1>⚡ TrendPilot AI</h1>
+<p>Your personal Instagram & Facebook content assistant</p>
+</header>
+<div class="grid">
+<div class="card"><h3>📊 Instagram Analytics</h3><p>Analyse your Instagram performance.</p></div>
+<div class="card"><h3>📘 Facebook Analytics</h3><p>Track your Facebook content.</p></div>
+<div class="card"><h3>🔥 Viral Topic Finder</h3><p>Discover content ideas.</p></div>
+<div class="card"><h3>🎬 AI Reel Creator</h3><p>Generate scripts and video prompts.</p></div>
+</div>
+
+<div class="card" style="margin-top:20px">
+<h2>🔥 Live Trend Research</h2>
+<p>Search current public web trends and generate reel ideas using AI.</p>
+<textarea id="researchQuery" rows="3" placeholder="Example: trending 2D animated storytelling topics in India"></textarea>
+<br><br>
+<button id="researchButton" onclick="researchTrends()">Research Live Trends</button>
+<h3>Research Results</h3>
+<div id="researchResult">Your research will appear here.</div>
+<h3>Sources</h3>
+<div id="researchSources"></div>
+</div>
+
+<div class="card" style="margin-top:20px">
+<h2>AI Content Assistant</h2>
+<textarea id="prompt" rows="5" placeholder="Write a reel idea or ask AI to create a script..."></textarea>
+<br><br>
+<button onclick="askAI()">Generate with AI</button>
+<h3>AI Response</h3>
+<div id="result">Your AI response will appear here.</div>
+</div>
+<script>
+
+async function researchTrends(){
+  const query = document.getElementById('researchQuery').value.trim();
+  if(!query) return alert('Please enter a research topic');
+
+  const result = document.getElementById('researchResult');
+  const sources = document.getElementById('researchSources');
+  const button = document.getElementById('researchButton');
+
+  button.disabled = true;
+  result.textContent = 'Searching the web and analyzing trends...';
+  sources.textContent = '';
+
+  try {
+    const r = await fetch('/api/research', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({query})
+    });
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.error || 'Research failed');
+
+    result.textContent = data.analysis || 'No analysis returned';
+
+    for(const item of (data.sources || [])){
+      const div = document.createElement('p');
+      const link = document.createElement('a');
+      link.href = item.url;
+      link.textContent = item.title;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.style.color = '#9eafff';
+      div.appendChild(link);
+      sources.appendChild(div);
+    }
+  } catch(e) {
+    result.textContent = 'Error: ' + e.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function askAI(){
+const prompt=document.getElementById('prompt').value.trim();
+if(!prompt)return alert('Please enter a prompt');
+const result=document.getElementById('result');
+result.textContent='Generating...';
+try{
+const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+const data=await r.json();
+if(!r.ok)throw new Error(data.error||'Request failed');
+result.textContent=data.reply;
+}catch(e){result.textContent='Error: '+e.message}
+}
+</script>
+</body>
+</html>
